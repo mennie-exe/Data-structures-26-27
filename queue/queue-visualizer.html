@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Circular Queue Playground</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Caveat:wght@600;700&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cream: #FFFDF7; --paper: #FFF9EC; --beige: #FFF1D6;
+  --terra: #FF8A65; --terra-dark: #F4511E; --terra-ink: #B0350B;
+  --mint: #4DD0A7; --mint-dark: #16A87D; --mint-ink: #0B6E52; --mint-m: #BFF0DD;
+  --sun: #FFC93C; --sun-dark: #F2A900; --sun-m: #FFE08A; --sun-l: #FFF1D6; --sun-ink: #7A4B00;
+  --purple: #8B6BB0; --purple-ink: #5C3D80;
+  --slate: #3D405B; --soft: #8B8AA8; --line: #FFD98A; --chip-line: #C9BC9A;
+  --shadow: 3px 5px 0 rgba(61,64,91,0.10);
+  --radius: 20px;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  background: var(--cream);
+  background-image: radial-gradient(circle at 1px 1px, rgba(244,81,30,0.12) 1.5px, transparent 0);
+  background-size: 20px 20px;
+  color: var(--slate);
+  font-family: 'Fredoka', sans-serif;
+  color-scheme: light;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.wrap { max-width: 1040px; margin: 0 auto; padding: 24px 18px 44px; }
+
+/* header */
+header.top { text-align: center; margin-bottom: 18px; }
+header.top h1 {
+  margin: 0; font-family: 'Caveat', cursive; font-weight: 700; font-size: 46px;
+  color: var(--terra-dark); transform: rotate(-1.5deg); display: inline-block;
+  text-shadow: 2px 2px 0 var(--sun);
+}
+
+/* buttons */
+button {
+  font-family: 'Fredoka', sans-serif; font-weight: 500; font-size: 13.5px;
+  border: 2.5px solid var(--slate); border-radius: 13px; padding: 9px 14px;
+  cursor: pointer; background: #fff; color: var(--slate);
+  box-shadow: 2px 3px 0 var(--slate);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+button:hover { transform: translate(-1px,-1px); box-shadow: 3px 4px 0 var(--slate); }
+button:active { transform: translate(1px,1px); box-shadow: 1px 1px 0 var(--slate); }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+button.primary { background: var(--terra); color: #fff; border-color: var(--terra-ink); box-shadow: 2px 3px 0 var(--terra-ink); }
+button.primary:hover { background: #FF7043; box-shadow: 3px 4px 0 var(--terra-ink); }
+button.mint { background: var(--mint); color: #fff; border-color: var(--mint-ink); box-shadow: 2px 3px 0 var(--mint-ink); }
+button.mint:hover { background: #3FC79A; box-shadow: 3px 4px 0 var(--mint-ink); }
+button.sun { background: var(--sun); color: var(--terra-ink); border-color: var(--sun-dark); box-shadow: 2px 3px 0 var(--sun-dark); }
+button.sun:hover { background: #FFD65C; box-shadow: 3px 4px 0 var(--sun-dark); }
+button:disabled { opacity: .4; cursor: default; transform: none !important; }
+
+/* toolbar */
+.toolbar-panel {
+  background: var(--beige); border: 3px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 12px 14px; margin-bottom: 18px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 9px;
+}
+.toolbar-label { font-family: 'Caveat', cursive; font-weight: 700; font-size: 20px; color: var(--terra-ink); }
+input[type=text], select {
+  font-family: 'Fira Code', monospace; font-size: 14px; padding: 8px 11px;
+  border: 2.5px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--slate);
+}
+#qInput { width: 84px; text-align: center; font-size: 16px; }
+.vsep { width: 2px; height: 28px; background: var(--line); border-radius: 2px; margin: 0 4px; }
+
+/* canvas */
+.canvas-panel {
+  position: relative; background: var(--paper); border: 3px solid var(--line);
+  border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px 22px 28px; overflow: hidden;
+}
+.toast {
+  position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%) translateY(10px);
+  background: var(--sun); color: var(--terra-ink); border: 2.5px solid var(--sun-dark);
+  padding: 10px 16px; border-radius: 13px; font-size: 13.5px; font-weight: 500;
+  box-shadow: var(--shadow); opacity: 0; z-index: 10; transition: all .25s ease;
+  max-width: 90%; text-align: center; pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* stage layout matching basic mode */
+.stage.basic { display: flex; flex-wrap: wrap; gap: 46px; align-items: center; justify-content: center; }
+.ring-col { display: flex; flex-direction: column; align-items: center; }
+.io { width: 320px; display: flex; justify-content: space-between; font-family: 'Caveat', cursive; font-weight: 700; font-size: 21px; margin-bottom: 6px; padding: 0 8px; }
+.io-in { color: var(--mint-ink); } .io-out { color: var(--terra-ink); }
+.ring-title { font-family: 'Caveat', cursive; font-weight: 700; font-size: 21px; color: var(--soft); margin-top: 8px; text-align: center; }
+
+/* circular queue ring */
+.ring-wrap {
+  position: relative; width: 360px; height: 360px;
+  display: flex; align-items: center; justify-content: center;
+}
+.ring-track {
+  position: absolute; width: 224px; height: 224px; border-radius: 50%;
+  border: 4px dashed var(--line); background: rgba(255,255,255,.55);
+  box-shadow: var(--shadow); pointer-events: none;
+}
+.ring-center {
+  position: relative; z-index: 1; text-align: center;
+  background: #fff; border: 2.5px solid var(--line); border-radius: 16px;
+  padding: 8px 14px; box-shadow: 2px 3px 0 rgba(61,64,91,0.08);
+  font-family: 'Fira Code', monospace; font-size: 12.5px; line-height: 1.5;
+}
+.ring-center .c-front { color: var(--terra-ink); font-weight: 600; }
+.ring-center .c-rear { color: var(--mint-ink); font-weight: 600; }
+.ring-center .c-mod { color: var(--soft); font-size: 11px; margin-top: 2px; }
+
+.slot {
+  position: absolute; width: 58px; height: 58px;
+  margin-left: -29px; margin-top: -29px;
+  border: 3px dashed var(--chip-line); border-radius: 16px;
+  background: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-family: 'Fira Code', monospace; font-weight: 600; font-size: 17px;
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+  z-index: 2;
+}
+.slot.filled { border-style: solid; animation: floaty 4.6s ease-in-out infinite; }
+.slot.new { animation: popIn .42s ease; }
+.slot.glow-front { box-shadow: 0 0 0 5px rgba(244,81,30,.35); }
+.slot.glow-rear { box-shadow: 0 0 0 5px rgba(22,168,125,.35); }
+.slot.is-front { box-shadow: 0 0 0 3.5px rgba(244,81,30,.24); }
+.slot.is-rear { box-shadow: 0 0 0 3.5px rgba(22,168,125,.24); }
+.slot.is-front.is-rear { box-shadow: 0 0 0 4px rgba(255,201,60,.65); }
+
+.slot-idx {
+  position: absolute; bottom: -19px;
+  font-family: 'Fira Code', monospace; font-size: 11px; font-weight: 600;
+  color: var(--soft);
+}
+.slot-empty-dot { color: var(--chip-line); font-size: 14px; font-weight: 400; }
+
+/* front & rear pointer badges */
+.ptr-wrap {
+  position: absolute; top: -27px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 4px; white-space: nowrap; z-index: 4;
+}
+.ptr-tag {
+  font-family: 'Caveat', cursive; font-weight: 700; font-size: 18px; line-height: 1;
+  padding: 2px 7px; border-radius: 9px; border: 2px solid;
+  background: #fff; box-shadow: 1px 2px 0 rgba(61,64,91,0.12);
+  animation: tagBounce .35s ease;
+}
+.ptr-front { color: var(--terra-ink); border-color: var(--terra-dark); background: #FFD0B5; }
+.ptr-rear { color: var(--mint-ink); border-color: var(--mint-dark); background: var(--mint-m); }
+
+.slot-ghost {
+  position: absolute; width: 58px; height: 58px;
+  margin-left: -29px; margin-top: -29px;
+  border: 3px solid; border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Fira Code', monospace; font-weight: 600; font-size: 17px;
+  animation: flyOut .65s ease forwards; pointer-events: none; z-index: 5;
+}
+
+@keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes popIn { 0% { transform: scale(.45); opacity: 0; } 65% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes flyOut { 0% { transform: translateY(0) scale(1); opacity: 1; } 100% { transform: translateY(-65px) rotate(-6deg) scale(.85); opacity: 0; } }
+@keyframes tagBounce { 0% { transform: translateY(-6px) scale(.85); } 100% { transform: translateY(0) scale(1); } }
+
+/* side info panel (identical structure to stack-visualizer) */
+.side { flex: 1 1 260px; max-width: 360px; display: flex; flex-direction: column; gap: 12px; align-self: center; }
+.ribbon { font-family: 'Caveat', cursive; font-weight: 700; font-size: 32px; color: var(--terra-dark); transform: rotate(-1.5deg); text-shadow: 2px 2px 0 var(--sun); }
+.ribbon-sub { font-size: 13.5px; color: var(--soft); margin-top: -6px; }
+.pills-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.size-pill { display: inline-block; background: var(--mint-m); border: 2.5px solid var(--mint); color: var(--mint-ink); border-radius: 999px; padding: 6px 14px; font-family: 'Fira Code', monospace; font-weight: 600; font-size: 14px; }
+.size-pill.front-p { background: #FFD0B5; border-color: var(--terra); color: var(--terra-ink); }
+.size-pill.rear-p { background: var(--sun-l); border-color: var(--sun-dark); color: var(--sun-ink); }
+
+.answer { min-height: 46px; background: var(--slate); color: #fff; font-family: 'Fira Code', monospace; font-size: 15px; padding: 11px 16px; border-radius: 14px; visibility: hidden; }
+.answer.show { visibility: visible; animation: bubbleIn .4s ease; }
+@keyframes bubbleIn { 0% { opacity: 0; transform: translateY(6px) scale(.94); } 100% { opacity: 1; transform: none; } }
+
+.msg { margin-top: 4px; font-size: 14.5px; line-height: 1.5; background: var(--sun-l); border: 2.5px dashed var(--sun-dark); border-radius: 14px; padding: 10px 14px; min-height: 54px; }
+
+@media (max-width: 520px) {
+  .ring-wrap { width: 310px; height: 310px; }
+  .ring-track { width: 190px; height: 190px; }
+  .slot, .slot-ghost { width: 50px; height: 50px; margin-left: -25px; margin-top: -25px; font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { .slot.filled, .slot.new, .ptr-tag { animation: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Circular Queue Playground</h1>
+  </header>
+
+  <section class="mode on" id="mode-basic">
+    <div class="toolbar-panel">
+      <span class="toolbar-label">item:</span>
+      <input type="text" id="qInput" maxlength="4" placeholder="7" autocomplete="off" aria-label="Item to enqueue">
+      <button id="qEnqueue" class="primary">enqueue</button>
+      <button id="qDequeue" class="mint">dequeue</button>
+      <span class="vsep"></span>
+      <span class="toolbar-label">ask:</span>
+      <button id="qFront" class="sun">front</button>
+      <button id="qRear" class="sun">rear</button>
+      <button id="qEmptyQ">empty</button>
+      <button id="qFullQ">full</button>
+      <button id="qSizeQ">size</button>
+      <button id="qClear">clear</button>
+      <span class="vsep"></span>
+      <span class="toolbar-label">cap:</span>
+      <select id="qCap" aria-label="Queue capacity">
+        <option value="5">5</option>
+        <option value="6">6</option>
+        <option value="8" selected>8</option>
+      </select>
+    </div>
+
+    <div class="canvas-panel">
+      <div class="stage basic">
+        <div class="ring-col">
+          <div class="io">
+            <span class="io-in">enqueue → rear</span>
+            <span class="io-out">front → dequeue</span>
+          </div>
+          <div class="ring-wrap" id="qRing">
+            <div class="ring-track"></div>
+            <div class="ring-center" id="qCenter">
+              <div class="c-front">front = -1</div>
+              <div class="c-rear">rear = -1</div>
+              <div class="c-mod">mod N = 8</div>
+            </div>
+          </div>
+          <div class="ring-title">circular array [0 .. <span id="qMaxIdx">7</span>]</div>
+        </div>
+
+        <div class="side">
+          <div class="ribbon">First In, First Out</div>
+          <div class="ribbon-sub">rear wraps around to index 0 using (idx + 1) % N</div>
+          <div class="pills-row">
+            <div class="size-pill front-p">front = <b id="qFrontVal">-1</b></div>
+            <div class="size-pill rear-p">rear = <b id="qRearVal">-1</b></div>
+            <div class="size-pill">size = <b id="qSizeVal">0</b>/<b id="qCapVal">8</b></div>
+          </div>
+          <div class="answer" id="qBubble"></div>
+          <div class="msg" id="qMsg">Type an item and press enqueue to start. Both front and rear begin at -1.</div>
+        </div>
+      </div>
+      <div class="toast" id="toast-basic" role="status"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+var $ = function (id) { return document.getElementById(id); };
+var PAL = [
+  ['#FFD0B5', '#FF8A65', '#B0350B'],
+  ['#BFF0DD', '#4DD0A7', '#0B6E52'],
+  ['#FFE08A', '#F2A900', '#7A4B00'],
+  ['#E4D9F6', '#8B6BB0', '#5C3D80'],
+  ['#CDEBFA', '#4FB0E5', '#1F6E99'],
+  ['#FFD3E1', '#E86A92', '#9B2D58']
+];
+
+var toastTimer;
+function toast(msg) {
+  var t = $('toast-basic');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2400);
+}
+
+var bubbleTimer;
+function qAnswer(t) {
+  var a = $('qBubble');
+  a.textContent = t;
+  a.classList.remove('show');
+  void a.offsetWidth;
+  a.classList.add('show');
+  clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(function () { a.classList.remove('show'); }, 3200);
+}
+
+function qMsg(t) { $('qMsg').textContent = t; }
+
+/* Circular Queue State */
+var Q = {
+  cap: 8,
+  arr: new Array(8).fill(null),
+  front: -1,
+  rear: -1,
+  size: 0,
+  colorCount: 0
+};
+
+function isEmpty() { return Q.front === -1; }
+function isFull() { return (Q.rear + 1) % Q.cap === Q.front; }
+
+function slotCoords(idx, total, radius, cx, cy) {
+  var angle = -Math.PI / 2 + (2 * Math.PI * idx) / total;
+  return {
+    x: cx + radius * Math.cos(angle),
+    y: cy + radius * Math.sin(angle)
+  };
+}
+
+function qRender(opts) {
+  opts = opts || {};
+  var ring = $('qRing');
+  /* remove old slots & ghosts */
+  Array.prototype.forEach.call(ring.querySelectorAll('.slot, .slot-ghost'), function (el) {
+    el.remove();
+  });
+
+  var w = ring.offsetWidth || 360;
+  var cx = w / 2, cy = w / 2;
+  var radius = w < 330 ? 112 : 132;
+
+  for (var i = 0; i < Q.cap; i++) {
+    var pos = slotCoords(i, Q.cap, radius, cx, cy);
+    var item = Q.arr[i];
+    var d = document.createElement('div');
+    d.className = 'slot';
+    d.style.left = pos.x + 'px';
+    d.style.top = pos.y + 'px';
+
+    if (item !== null) {
+      var pal = PAL[item.p];
+      d.classList.add('filled');
+      d.style.background = pal[0];
+      d.style.borderColor = pal[1];
+      d.style.color = pal[2];
+      d.textContent = item.label;
+      if (opts.newIdx === i) d.classList.add('new');
+      else d.style.animationDelay = ((i * 0.35) % 2) + 's';
+    } else {
+      var dot = document.createElement('span');
+      dot.className = 'slot-empty-dot';
+      dot.textContent = '·';
+      d.appendChild(dot);
+    }
+
+    var isF = !isEmpty() && Q.front === i;
+    var isR = !isEmpty() && Q.rear === i;
+
+    if (isF) d.classList.add('is-front');
+    if (isR) d.classList.add('is-rear');
+    if (opts.glowFront && isF) d.classList.add('glow-front');
+    if (opts.glowRear && isR) d.classList.add('glow-rear');
+
+    /* front / rear pointer tags */
+    if (isF || isR) {
+      var pw = document.createElement('div');
+      pw.className = 'ptr-wrap';
+      if (isF) {
+        var tf = document.createElement('span');
+        tf.className = 'ptr-tag ptr-front';
+        tf.textContent = 'front';
+        pw.appendChild(tf);
+      }
+      if (isR) {
+        var tr = document.createElement('span');
+        tr.className = 'ptr-tag ptr-rear';
+        tr.textContent = 'rear';
+        pw.appendChild(tr);
+      }
+      d.appendChild(pw);
+    }
+
+    var idxTag = document.createElement('span');
+    idxTag.className = 'slot-idx';
+    idxTag.textContent = '[' + i + ']';
+    d.appendChild(idxTag);
+
+    ring.appendChild(d);
+  }
+
+  /* ghost animation for dequeued item */
+  if (opts.ghost) {
+    var gPos = slotCoords(opts.ghost.idx, Q.cap, radius, cx, cy);
+    var gPal = PAL[opts.ghost.item.p];
+    var g = document.createElement('div');
+    g.className = 'slot-ghost';
+    g.style.left = gPos.x + 'px';
+    g.style.top = gPos.y + 'px';
+    g.style.background = gPal[0];
+    g.style.borderColor = gPal[1];
+    g.style.color = gPal[2];
+    g.textContent = opts.ghost.item.label;
+    ring.appendChild(g);
+    setTimeout(function () { if (g.parentNode) g.parentNode.removeChild(g); }, 900);
+  }
+
+  /* update indicators */
+  $('qFrontVal').textContent = Q.front;
+  $('qRearVal').textContent = Q.rear;
+  $('qSizeVal').textContent = Q.size;
+  $('qCapVal').textContent = Q.cap;
+  $('qMaxIdx').textContent = Q.cap - 1;
+
+  $('qCenter').innerHTML =
+    '<div class="c-front">front = ' + Q.front + '</div>' +
+    '<div class="c-rear">rear = ' + Q.rear + '</div>' +
+    '<div class="c-mod">mod N = ' + Q.cap + '</div>';
+}
+
+function qEnqueue() {
+  var v = $('qInput').value.trim();
+  if (!v) {
+    toast('Type an item to enqueue first, like 7.');
+    $('qInput').focus();
+    return;
+  }
+  if (isFull()) {
+    toast('⚠️ Queue Overflow! (rear + 1) % ' + Q.cap + ' == front (' + Q.front + '). Dequeue first.');
+    return;
+  }
+
+  var prevRear = Q.rear;
+  var explanation = '';
+
+  if (isEmpty()) {
+    Q.front = 0;
+    Q.rear = 0;
+    explanation = 'Queue was empty: front and rear both move from -1 to index 0.';
+  } else {
+    Q.rear = (Q.rear + 1) % Q.cap;
+    var wrapped = Q.rear < prevRear ? ' (wrapped around!)' : '';
+    explanation = 'rear moves: (' + prevRear + ' + 1) % ' + Q.cap + ' = ' + Q.rear + wrapped + '.';
+  }
+
+  Q.arr[Q.rear] = { label: v, p: Q.colorCount++ % PAL.length };
+  Q.size++;
+
+  qRender({ newIdx: Q.rear });
+  qMsg('enqueue(' + v + '): placed at [' + Q.rear + ']. ' + explanation);
+  $('qInput').value = '';
+  $('qInput').focus();
+}
+
+function qDequeue() {
+  if (isEmpty()) {
+    toast('⚠️ Queue Underflow! front == -1, the circular queue is empty.');
+    return;
+  }
+
+  var removedIdx = Q.front;
+  var removedItem = Q.arr[removedIdx];
+  Q.arr[removedIdx] = null;
+  Q.size--;
+
+  var explanation = '';
+  if (Q.front === Q.rear) {
+    Q.front = -1;
+    Q.rear = -1;
+    explanation = 'Last item removed: front and rear reset to -1.';
+  } else {
+    var prevFront = Q.front;
+    Q.front = (Q.front + 1) % Q.cap;
+    var wrapped = Q.front < prevFront ? ' (wrapped around!)' : '';
+    explanation = 'front advances: (' + prevFront + ' + 1) % ' + Q.cap + ' = ' + Q.front + wrapped + '.';
+  }
+
+  qRender({ ghost: { idx: removedIdx, item: removedItem } });
+  qAnswer('dequeue() removed ' + removedItem.label);
+  qMsg('dequeue(): ' + removedItem.label + ' left from [' + removedIdx + ']. ' + explanation);
+}
+
+function qPeekFront() {
+  if (isEmpty()) {
+    toast('⚠️ Oops! The queue is empty (front = -1).');
+    return;
+  }
+  var v = Q.arr[Q.front].label;
+  qRender({ glowFront: true });
+  setTimeout(function () { qRender(); }, 1500);
+  qAnswer('front() = ' + v + ' (at [' + Q.front + '])');
+  qMsg('front(): peek at ' + v + ' at index ' + Q.front + ' without removing it.');
+}
+
+function qPeekRear() {
+  if (isEmpty()) {
+    toast('⚠️ Oops! The queue is empty (rear = -1).');
+    return;
+  }
+  var v = Q.arr[Q.rear].label;
+  qRender({ glowRear: true });
+  setTimeout(function () { qRender(); }, 1500);
+  qAnswer('rear() = ' + v + ' (at [' + Q.rear + '])');
+  qMsg('rear(): peek at the newest item ' + v + ' at index ' + Q.rear + '.');
+}
+
+function qReset(newCap) {
+  Q.cap = newCap || Q.cap;
+  Q.arr = new Array(Q.cap).fill(null);
+  Q.front = -1;
+  Q.rear = -1;
+  Q.size = 0;
+  qRender();
+  qMsg('Circular queue cleared (capacity = ' + Q.cap + '). front = -1 and rear = -1.');
+}
+
+$('qEnqueue').onclick = qEnqueue;
+$('qDequeue').onclick = qDequeue;
+$('qFront').onclick = qPeekFront;
+$('qRear').onclick = qPeekRear;
+$('qEmptyQ').onclick = function () {
+  var e = isEmpty();
+  qAnswer('isEmpty() = ' + e);
+  qMsg('isEmpty(): ' + (e ? 'true (front == -1).' : 'false, size is ' + Q.size + '.'));
+};
+$('qFullQ').onclick = function () {
+  var f = isFull();
+  qAnswer('isFull() = ' + f);
+  qMsg('isFull(): ' + (f ? 'true ((rear + 1) % ' + Q.cap + ' == front).' : 'false, ' + (Q.cap - Q.size) + ' slot(s) free.'));
+};
+$('qSizeQ').onclick = function () {
+  qAnswer('size() = ' + Q.size);
+  qMsg('size(): holds ' + Q.size + ' out of ' + Q.cap + ' slots.');
+};
+$('qClear').onclick = function () { qReset(); };
+$('qCap').onchange = function () { qReset(parseInt(this.value, 10)); };
+$('qInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') qEnqueue(); });
+window.addEventListener('resize', function () { qRender(); });
+
+qRender();
+})();
+</script>
+</body>
+</html>
