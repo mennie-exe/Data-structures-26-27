@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BST Playground</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Caveat:wght@600;700&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cream: #FFFDF7; --paper: #FFF9EC; --beige: #FFF1D6;
+  --terra: #FF8A65; --terra-dark: #F4511E; --terra-ink: #B0350B;
+  --mint: #4DD0A7; --mint-dark: #16A87D; --mint-ink: #0B6E52; --mint-m: #BFF0DD;
+  --sun: #FFC93C; --sun-dark: #F2A900; --sun-m: #FFE08A; --sun-l: #FFF1D6; --sun-ink: #7A4B00;
+  --purple: #8B6BB0; --purple-ink: #5C3D80; --purple-m: #E4D9F6;
+  --slate: #3D405B; --soft: #8B8AA8; --line: #FFD98A;
+  --shadow: 3px 5px 0 rgba(61,64,91,0.10); --radius: 20px;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; background: var(--cream);
+  background-image: radial-gradient(circle at 1px 1px, rgba(244,81,30,0.12) 1.5px, transparent 0);
+  background-size: 20px 20px; color: var(--slate); font-family: 'Fredoka', sans-serif; color-scheme: light;
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.wrap { max-width: 1040px; margin: 0 auto; padding: 24px 18px 44px; }
+header.top { text-align: center; margin-bottom: 16px; }
+header.top h1 { margin: 0; font-family: 'Caveat', cursive; font-weight: 700; font-size: 46px; color: var(--terra-dark); transform: rotate(-1.5deg); display: inline-block; text-shadow: 2px 2px 0 var(--sun); }
+header.top .sub { font-size: 13.5px; color: var(--soft); margin-top: 2px; }
+
+button {
+  font-family: 'Fredoka', sans-serif; font-weight: 500; font-size: 13.5px; border: 2.5px solid var(--slate); border-radius: 13px;
+  padding: 9px 14px; cursor: pointer; background: #fff; color: var(--slate); box-shadow: 2px 3px 0 var(--slate);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+button:hover:not(:disabled) { transform: translate(-1px,-1px); box-shadow: 3px 4px 0 var(--slate); }
+button:active:not(:disabled) { transform: translate(1px,1px); box-shadow: 1px 1px 0 var(--slate); }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+button.primary { background: var(--terra); color: #fff; border-color: var(--terra-ink); box-shadow: 2px 3px 0 var(--terra-ink); }
+button.mint { background: var(--mint); color: #fff; border-color: var(--mint-ink); box-shadow: 2px 3px 0 var(--mint-ink); }
+button.sun { background: var(--sun); color: var(--terra-ink); border-color: var(--sun-dark); box-shadow: 2px 3px 0 var(--sun-dark); }
+button.purple { background: var(--purple-m); color: var(--purple-ink); border-color: var(--purple); box-shadow: 2px 3px 0 var(--purple); }
+button:disabled { opacity: .4; cursor: default; }
+
+.toolbar-panel { background: var(--beige); border: 3px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px; margin-bottom: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+.toolbar-label { font-family: 'Caveat', cursive; font-weight: 700; font-size: 20px; color: var(--terra-ink); }
+input[type=text] { font-family: 'Fira Code', monospace; font-size: 16px; padding: 8px 11px; border: 2.5px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--slate); width: 84px; text-align: center; }
+.vsep { width: 2px; height: 28px; background: var(--line); border-radius: 2px; margin: 0 4px; }
+
+.canvas-panel { position: relative; background: var(--paper); border: 3px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px 20px 20px; overflow: hidden; }
+.stats { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 6px; }
+.pill { font-family: 'Fira Code', monospace; font-weight: 600; font-size: 14px; padding: 6px 14px; border-radius: 999px; border: 2.5px solid var(--mint); background: var(--mint-m); color: var(--mint-ink); }
+.pill.warn { border-color: var(--terra-dark); background: #FFD0B5; color: var(--terra-ink); }
+.pill.soft { border-color: var(--line); background: #fff; color: var(--slate); }
+.tree-box { min-height: 250px; display: flex; align-items: center; justify-content: center; overflow-x: auto; padding: 6px 0; }
+.tree-box svg { max-width: 100%; height: auto; }
+.empty-note { font-family: 'Caveat', cursive; font-size: 26px; color: var(--soft); text-align: center; }
+
+.edge { stroke: #8B8AA8; stroke-width: 2.5; stroke-linecap: round; }
+.edge.hot { stroke: #F4511E; stroke-width: 3.5; }
+.node circle { fill: #BFF0DD; stroke: #4DD0A7; stroke-width: 3; transition: fill .2s; }
+.node text { font-family: 'Fira Code', monospace; font-weight: 600; font-size: 15px; fill: #0B6E52; text-anchor: middle; }
+.node.path circle { fill: #FFD0B5; stroke: #FF8A65; } .node.path text { fill: #B0350B; }
+.node.now circle { fill: #FFE08A; stroke: #F2A900; stroke-width: 4; } .node.now text { fill: #7A4B00; }
+.node.found circle { fill: #FFE08A; stroke: #F2A900; stroke-width: 4; } .node.found text { fill: #7A4B00; }
+.node.cand circle { fill: #E4D9F6; stroke: #8B6BB0; stroke-width: 4; } .node.cand text { fill: #5C3D80; }
+.node.del circle { fill: #FFD0B5; stroke: #F4511E; stroke-dasharray: 5 4; } .node.del text { fill: #B0350B; }
+.node.done circle { fill: #BFF0DD; stroke: #16A87D; }
+.node.new { animation: popIn .55s ease; transform-box: fill-box; transform-origin: center; }
+.ord circle { fill: #3D405B; } .ord text { fill: #fff; font-size: 11px; font-family: 'Fredoka', sans-serif; font-weight: 600; text-anchor: middle; }
+@keyframes popIn { 0% { transform: scale(0); } 65% { transform: scale(1.2); } 100% { transform: scale(1); } }
+
+.row-label { font-family: 'Caveat', cursive; font-weight: 700; font-size: 22px; color: var(--mint-ink); margin: 6px 0 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; min-height: 46px; align-items: center; }
+.chips:empty::after { content: 'walk the tree to fill this in'; font-family: 'Caveat', cursive; font-size: 20px; color: var(--soft); }
+.chip { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; height: 38px; padding: 0 8px; border: 2.5px solid var(--mint); border-radius: 12px; background: var(--mint-m); color: var(--mint-ink); font-family: 'Fira Code', monospace; font-weight: 600; font-size: 16px; animation: dropIn .4s ease; }
+@keyframes dropIn { 0% { transform: translateY(-14px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.msg { margin-top: 8px; font-size: 14.5px; line-height: 1.5; background: var(--sun-l); border: 2.5px dashed var(--sun-dark); border-radius: 14px; padding: 10px 14px; min-height: 46px; }
+.opts { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; font-size: 13.5px; }
+.opts label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.opts input[type=radio] { accent-color: var(--terra-dark); }
+.opts input[type=range] { width: 76px; accent-color: var(--terra-dark); }
+.opts .grow { flex: 1; }
+.toast { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%) translateY(10px); background: var(--sun); color: var(--terra-ink); border: 2.5px solid var(--sun-dark); padding: 10px 16px; border-radius: 13px; font-size: 13.5px; font-weight: 500; box-shadow: var(--shadow); opacity: 0; z-index: 10; transition: all .25s ease; max-width: 90%; text-align: center; pointer-events: none; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+@media (prefers-reduced-motion: reduce) { .node.new, .chip { animation: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>BST Playground</h1>
+    <div class="sub">a cozy corner to plant, prune, and walk a binary search tree</div>
+  </header>
+
+  <div class="toolbar-panel">
+    <span class="toolbar-label">value:</span>
+    <input type="text" id="val" maxlength="3" placeholder="8" inputmode="numeric" autocomplete="off" aria-label="Value (0 to 999)">
+    <button id="bIns" class="primary">insert</button>
+    <button id="bDel" class="mint">delete</button>
+    <button id="bFind" class="sun">find</button>
+    <span class="vsep"></span>
+    <span class="toolbar-label">walk:</span>
+    <button id="bIn" class="purple">inorder</button>
+    <button id="bPre" class="purple">preorder</button>
+    <button id="bPost" class="purple">postorder</button>
+  </div>
+
+  <div class="canvas-panel">
+    <div class="stats">
+      <span class="pill soft" id="sN">n = 0</span>
+      <span class="pill soft" id="sH">height h = -</span>
+      <span class="pill" id="sB">balanced</span>
+    </div>
+    <div class="tree-box" id="treeBox"></div>
+    <div class="row-label" id="outLabel">walk order</div>
+    <div class="chips" id="out"></div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <div class="opts">
+      <span class="toolbar-label" style="font-size:18px">two children?</span>
+      <label><input type="radio" name="mode" value="pred" checked> inorder predecessor</label>
+      <label><input type="radio" name="mode" value="succ"> inorder successor</label>
+      <span class="grow"></span>
+      <label>speed <input type="range" id="speed" min="1" max="3" value="2" aria-label="Speed"></label>
+      <button id="bSkip" disabled>skip</button>
+      <button id="bEx">example</button>
+      <button id="bBal">rebalance</button>
+      <button id="bClear">clear</button>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+/*LOGIC-START*/
+var idc = 0;
+function mk(v) { return { v: v, l: null, r: null, id: ++idc }; }
+
+/* equal values go LEFT: smaller-or-equal left, bigger right */
+function insertPath(root, v) {
+  var path = [], cur = root;
+  while (cur) { var left = v <= cur.v; path.push({ node: cur, left: left }); cur = left ? cur.l : cur.r; }
+  return path;
+}
+function insertNode(root, v) {
+  var n = mk(v);
+  if (!root) return { root: n, node: n, parent: null, side: null };
+  var cur = root;
+  for (;;) {
+    var side = v <= cur.v ? 'l' : 'r';
+    if (!cur[side]) { cur[side] = n; return { root: root, node: n, parent: cur, side: side }; }
+    cur = cur[side];
+  }
+}
+function findPath(root, v) {
+  var cur = root, parent = null, side = null, path = [];
+  while (cur) {
+    path.push(cur);
+    if (v === cur.v) return { node: cur, parent: parent, side: side, path: path };
+    parent = cur; side = v < cur.v ? 'l' : 'r'; cur = cur[side];
+  }
+  return { node: null, parent: parent, side: side, path: path };
+}
+/* the node that would take the place of a two-children node */
+function replacement(n, mode) {
+  var pp = n, cur, walk = [];
+  if (mode === 'pred') { cur = n.l; walk.push(cur); while (cur.r) { pp = cur; cur = cur.r; walk.push(cur); } }
+  else { cur = n.r; walk.push(cur); while (cur.l) { pp = cur; cur = cur.l; walk.push(cur); } }
+  return { node: cur, parent: pp, walk: walk };
+}
+function removeFound(root, f, mode) {
+  var n = f.node, p = f.parent, side = f.side;
+  function relink(c) { if (!p) root = c; else p[side] = c; }
+  if (!n.l && !n.r) { relink(null); return { root: root, kind: 'leaf' }; }
+  if (!n.l || !n.r) { var c = n.l || n.r; relink(c); return { root: root, kind: 'one', child: c }; }
+  var rep = replacement(n, mode), cur = rep.node, pp = rep.parent;
+  n.v = cur.v;
+  if (mode === 'pred') { if (pp === n) n.l = cur.l; else pp.r = cur.l; }
+  else { if (pp === n) n.r = cur.r; else pp.l = cur.r; }
+  return { root: root, kind: 'two', repl: cur };
+}
+function inorder(n, o) { o = o || []; if (n) { inorder(n.l, o); o.push(n); inorder(n.r, o); } return o; }
+function preorder(n, o) { o = o || []; if (n) { o.push(n); preorder(n.l, o); preorder(n.r, o); } return o; }
+function postorder(n, o) { o = o || []; if (n) { postorder(n.l, o); postorder(n.r, o); o.push(n); } return o; }
+function heightEdges(n) { return n ? 1 + Math.max(heightEdges(n.l), heightEdges(n.r)) : -1; }
+function isBalanced(n) {   /* left and right heights differ by at most 1, all the way down */
+  function go(x) { if (!x) return 0; var a = go(x.l); if (a < 0) return -1; var b = go(x.r); if (b < 0 || Math.abs(a - b) > 1) return -1; return 1 + Math.max(a, b); }
+  return go(n) >= 0;
+}
+function buildBalanced(vals) {
+  function go(lo, hi) { if (lo > hi) return null; var m = (lo + hi) >> 1, n = mk(vals[m]); n.l = go(lo, m - 1); n.r = go(m + 1, hi); return n; }
+  return go(0, vals.length - 1);
+}
+function countNodes(n) { return n ? 1 + countNodes(n.l) + countNodes(n.r) : 0; }
+/*LOGIC-END*/
+
+var $ = function (id) { return document.getElementById(id); };
+var root = null, busy = false, fast = false, forceFast = false;
+var MAX_NODES = 31;
+var EXAMPLE = [10, 6, 14, 5, 8, 12, 16];
+
+function mode() { return document.querySelector('input[name=mode]:checked').value; }
+function delay() { return [0, 1100, 700, 380][+$('speed').value]; }
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, (fast || forceFast) ? 0 : ms); }); }
+function msg(t) { $('msg').textContent = t; }
+var toastT;
+function toast(t) { var e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function () { e.classList.remove('show'); }, 2400); }
+function clearOut(label) { $('out').innerHTML = ''; $('outLabel').textContent = label || 'walk order'; }
+function addChip(t) { var s = document.createElement('span'); s.className = 'chip'; s.textContent = t; $('out').appendChild(s); }
+
+/* ---------- drawing ---------- */
+var DX = 46, DY = 64, PAD = 28, R = 19;
+function draw(hl) {
+  hl = hl || {};
+  var box = $('treeBox');
+  var n = countNodes(root), h = heightEdges(root);
+  $('sN').textContent = 'n = ' + n;
+  $('sH').textContent = 'height h = ' + (n ? h : '-');
+  var okB = isBalanced(root), sb = $('sB');
+  sb.textContent = !n ? 'empty' : (okB ? 'balanced \u2713' : 'leaning \u26A0');
+  sb.className = 'pill' + (n && !okB ? ' warn' : '') + (!n ? ' soft' : '');
+  if (!root) { box.innerHTML = '<div class="empty-note">an empty tree ~ insert a number to plant the root</div>'; return; }
+  var list = [], i = 0, maxd = 0;
+  (function go(x, d) { if (!x) return; go(x.l, d + 1); x.px = PAD + i * DX + DX / 2; x.py = PAD + d * DY; i++; if (d > maxd) maxd = d; list.push(x); go(x.r, d + 1); })(root, 0);
+  var W = i * DX + PAD * 2, H = maxd * DY + PAD * 2;
+  var path = hl.path || {}, svg = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Binary search tree">';
+  list.forEach(function (x) {
+    [x.l, x.r].forEach(function (c) {
+      if (!c) return;
+      var hot = path[x.id] && path[c.id];
+      svg += '<line class="edge' + (hot ? ' hot' : '') + '" x1="' + x.px + '" y1="' + x.py + '" x2="' + c.px + '" y2="' + c.py + '"/>';
+    });
+  });
+  list.forEach(function (x) {
+    var cls = 'node';
+    if (hl.done && hl.done[x.id]) cls += ' done';
+    if (path[x.id]) cls += ' path';
+    if (hl.cand && hl.cand[x.id]) cls += ' cand';
+    if (hl.del === x.id) cls += ' del';
+    if (hl.found === x.id) cls += ' found';
+    if (hl.now === x.id) cls += ' now';
+    if (hl.newId === x.id) cls += ' new';
+    svg += '<g class="' + cls + '"><circle cx="' + x.px + '" cy="' + x.py + '" r="' + R + '"/><text x="' + x.px + '" y="' + (x.py + 5.5) + '">' + x.v + '</text></g>';
+    if (hl.ord && hl.ord[x.id]) {
+      svg += '<g class="ord"><circle cx="' + (x.px + R - 2) + '" cy="' + (x.py - R + 2) + '" r="9"/><text x="' + (x.px + R - 2) + '" y="' + (x.py - R + 5.5) + '">' + hl.ord[x.id] + '</text></g>';
+    }
+  });
+  box.innerHTML = svg + '</svg>';
+}
+
+/* ---------- busy handling ---------- */
+var OPS = ['bIns', 'bDel', 'bFind', 'bIn', 'bPre', 'bPost', 'bEx', 'bBal', 'bClear'];
+function setBusy(b) { busy = b; OPS.forEach(function (id) { $(id).disabled = b; }); $('bSkip').disabled = !b; }
+async function run(fn) {
+  if (busy) return;
+  setBusy(true); fast = false;
+  try { await fn(); } finally { setBusy(false); fast = false; }
+}
+function readValue() {
+  var s = $('val').value.trim();
+  if (s === '') { toast('Type a number first, like 8.'); $('val').focus(); return null; }
+  if (!/^\d{1,3}$/.test(s)) { toast('Please use a whole number from 0 to 999.'); $('val').select(); return null; }
+  return parseInt(s, 10);
+}
+function ids(arr) { var o = {}; arr.forEach(function (x) { o[x.id] = true; }); return o; }
+
+/* ---------- insert ---------- */
+function doInsert() {
+  var v = readValue(); if (v === null) return;
+  if (countNodes(root) >= MAX_NODES) { toast('The playground tree is full (' + MAX_NODES + ' nodes). Delete something first.'); return; }
+  run(async function () {
+    clearOut();
+    var path = insertPath(root, v), seen = [];
+    if (!path.length) msg('The tree is empty, so ' + v + ' becomes the root.');
+    for (var i = 0; i < path.length; i++) {
+      var st = path[i]; seen.push(st.node);
+      draw({ path: ids(seen), now: st.node.id });
+      msg('Compare ' + v + ' with ' + st.node.v + ': ' + v + (st.left ? ' \u2264 ' : ' > ') + st.node.v + ', so go ' + (st.left ? 'left' : 'right') + '.' + (v === st.node.v ? ' (equal values go left)' : ''));
+      await sleep(delay());
+    }
+    var res = insertNode(root, v); root = res.root;
+    draw({ newId: res.node.id, found: res.node.id });
+    msg(res.parent ? 'Found an empty spot: ' + v + ' becomes the ' + (res.side === 'l' ? 'left' : 'right') + ' child of ' + res.parent.v + '.' : v + ' is now the root.');
+    await sleep(delay());
+    draw({ newId: res.node.id });
+  });
+}
+
+/* ---------- search path (used by find and delete) ---------- */
+async function walkSearch(v) {
+  var f = findPath(root, v), seen = [];
+  for (var i = 0; i < f.path.length; i++) {
+    var c = f.path[i]; seen.push(c);
+    draw({ path: ids(seen), now: c.id });
+    if (c.v === v) msg('Compare ' + v + ' with ' + c.v + ': equal, found it!');
+    else msg('Compare ' + v + ' with ' + c.v + ': ' + v + (v < c.v ? ' < ' : ' > ') + c.v + ', so we only look ' + (v < c.v ? 'left' : 'right') + ' and skip the other side.');
+    await sleep(delay());
+  }
+  return f;
+}
+function doFind() {
+  var v = readValue(); if (v === null) return;
+  run(async function () {
+    clearOut();
+    if (!root) { msg('The tree is empty, so there is nothing to find.'); toast('The tree is empty.'); return; }
+    var f = await walkSearch(v);
+    if (f.node) { draw({ path: ids(f.path), found: f.node.id }); msg('Found ' + v + ' after ' + f.path.length + ' step(s). The most steps we ever need is O(h).'); }
+    else { draw({ path: ids(f.path) }); msg('We reached an empty spot, so ' + v + ' is not in the tree.'); toast(v + ' is not in the tree.'); }
+  });
+}
+
+/* ---------- delete ---------- */
+function doDelete() {
+  var v = readValue(); if (v === null) return;
+  run(async function () {
+    clearOut();
+    if (!root) { msg('The tree is empty, so there is nothing to delete.'); toast('The tree is empty.'); return; }
+    var f = await walkSearch(v);
+    if (!f.node) { draw({ path: ids(f.path) }); msg(v + ' is not in the tree, so there is nothing to delete.'); toast(v + ' is not in the tree.'); return; }
+    var n = f.node, m = mode(), pset = ids(f.path);
+    draw({ path: pset, found: n.id });
+    msg('Step 1 done: we found ' + v + '. Step 2: how many children does it have?');
+    await sleep(delay());
+    if (!n.l && !n.r) {
+      draw({ path: pset, del: n.id });
+      msg('No children: it is a leaf, so we simply remove it.');
+    } else if (!n.l || !n.r) {
+      var c = n.l || n.r;
+      draw({ path: pset, del: n.id, cand: ids([c]) });
+      msg('One child (' + c.v + '): its parent points straight to the child, linking the node before it with the node after it.');
+    } else {
+      msg('Two children: the hardest case. Another node must take its place. We use the inorder ' + (m === 'pred' ? 'predecessor' : 'successor') + ' (change this at the bottom).');
+      await sleep(delay());
+      var rep = replacement(n, m), walked = [];
+      for (var i = 0; i < rep.walk.length; i++) {
+        walked.push(rep.walk[i]);
+        draw({ path: pset, found: n.id, cand: ids(walked) });
+        msg(i === 0 ? 'Go to the ' + (m === 'pred' ? 'left' : 'right') + ' subtree, then keep going ' + (m === 'pred' ? 'right' : 'left') + ' as far as possible.' : 'Keep going ' + (m === 'pred' ? 'right' : 'left') + '...');
+        await sleep(delay());
+      }
+      draw({ path: pset, found: n.id, cand: ids([rep.node]) });
+      msg(rep.node.v + ' is the ' + (m === 'pred' ? 'biggest value in the left subtree' : 'smallest value in the right subtree') + ' (it has no ' + (m === 'pred' ? 'right' : 'left') + ' child). It takes the place of ' + v + '.');
+      await sleep(delay());
+      msg('Copy ' + rep.node.v + ' into the node, then remove the old ' + rep.node.v + ' node.');
+    }
+    await sleep(delay());
+    var res = removeFound(root, f, m); root = res.root;
+    draw({ found: res.kind === 'two' ? n.id : 0 });
+    msg(res.kind === 'two' ? 'Done: ' + v + ' is gone and the tree is still a BST.' : 'Done: ' + v + ' was deleted.');
+    await sleep(delay());
+    draw();
+  });
+}
+
+/* ---------- traversals ---------- */
+function doWalk(kind) {
+  run(async function () {
+    clearOut(kind + ' order');
+    if (!root) { msg('The tree is empty, so there is nothing to walk.'); toast('The tree is empty.'); return; }
+    var order = kind === 'inorder' ? inorder(root) : kind === 'preorder' ? preorder(root) : postorder(root);
+    var rule = kind === 'inorder' ? 'Left \u2192 Root \u2192 Right' : kind === 'preorder' ? 'Root \u2192 Left \u2192 Right' : 'Left \u2192 Right \u2192 Root';
+    var done = {}, ord = {};
+    msg(kind + ': ' + rule + '. Let us start!');
+    draw();
+    await sleep(delay());
+    for (var i = 0; i < order.length; i++) {
+      var x = order[i]; ord[x.id] = i + 1;
+      draw({ done: done, now: x.id, ord: ord });
+      addChip(x.v);
+      msg(kind + ' (' + rule + '): visit ' + x.v + '.');
+      await sleep(delay());
+      done[x.id] = true;
+    }
+    draw({ done: done, ord: ord });
+    var vals = order.map(function (x) { return x.v; }).join(', ');
+    msg(kind === 'inorder' ? 'inorder gives ' + vals + '. In a BST that is the data in ascending order!' : kind + ' gives ' + vals + '.');
+  });
+}
+
+/* ---------- other buttons ---------- */
+function loadExample() { root = null; EXAMPLE.forEach(function (v) { root = insertNode(root, v).root; }); }
+$('bIns').onclick = doInsert;
+$('bDel').onclick = doDelete;
+$('bFind').onclick = doFind;
+$('bIn').onclick = function () { doWalk('inorder'); };
+$('bPre').onclick = function () { doWalk('preorder'); };
+$('bPost').onclick = function () { doWalk('postorder'); };
+$('bSkip').onclick = function () { fast = true; };
+$('bEx').onclick = function () { if (busy) return; loadExample(); clearOut(); draw(); msg('A balanced BST: 10 in the middle, smaller values on the left, bigger on the right. Try inserting 1, 2, 3, 4 in a row and watch it lean.'); };
+$('bBal').onclick = function () {
+  if (busy) return;
+  if (!root) { toast('The tree is empty.'); return; }
+  var vals = inorder(root).map(function (x) { return x.v; });
+  root = buildBalanced(vals); clearOut(); draw();
+  msg('Rebuilt from the sorted (inorder) values: the middle one becomes the root, and the same idea repeats on each half. Now the height is as small as it can be.');
+};
+$('bClear').onclick = function () { if (busy) return; root = null; clearOut(); draw(); msg('The tree is empty. Insert a number to plant the root.'); };
+$('val').addEventListener('keydown', function (e) { if (e.key === 'Enter') doInsert(); });
+
+loadExample(); draw();
+msg('A balanced BST to play with. Type a number and press insert, delete, or find, or walk the tree.');
+
+window.__bst = { mk: mk, insertNode: insertNode, findPath: findPath, removeFound: removeFound, replacement: replacement,
+  inorder: inorder, preorder: preorder, postorder: postorder, heightEdges: heightEdges, isBalanced: isBalanced,
+  buildBalanced: buildBalanced, countNodes: countNodes, getRoot: function () { return root; }, setForceFast: function (b) { forceFast = b; } };
+})();
+</script>
+</body>
+</html>
